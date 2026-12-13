@@ -1,0 +1,5 @@
+{
+  "variants": {
+    "": { "model": "create_agroecology:block/agro_sprinkler/base" }
+  }
+}

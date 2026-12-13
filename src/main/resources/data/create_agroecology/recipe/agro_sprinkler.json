@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " S ",
+    " P ",
+    "CCC"
+  ],
+  "key": {
+    "S": { "item": "create:copper_sheet" },
+    "P": { "item": "create:fluid_pipe" },
+    "C": { "item": "minecraft:copper_ingot" }
+  },
+  "result": {
+    "count": 1,
+    "id": "create_agroecology:agro_sprinkler"
+  }
+}

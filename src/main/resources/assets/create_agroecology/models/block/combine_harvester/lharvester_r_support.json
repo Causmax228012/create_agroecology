@@ -1,0 +1,72 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"parent": "create:block/block",
+	"render_type": "minecraft:cutout",
+	"texture_size": [32, 32],
+	"textures": {
+		"0": "create_agroecology:block/lharvester",
+		"particle": "create_agroecology:block/lharvester"
+	},
+	"elements": [
+		{
+			"from": [-3, -4, -4.01],
+			"to": [0, 4, 4.01],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, -4, -1.01]},
+			"faces": {
+				"north": {"uv": [16, 4, 14.5, 0], "texture": "#0"},
+				"east": {"uv": [16, 4, 12, 0], "texture": "#0"},
+				"south": {"uv": [13.5, 4, 12, 0], "texture": "#0"},
+				"west": {"uv": [16, 4, 12, 0], "texture": "#0"},
+				"up": {"uv": [13.5, 4, 12, 0], "texture": "#0"},
+				"down": {"uv": [13.5, 4, 12, 0], "texture": "#0"}
+			}
+		},
+		{
+			"from": [-5.8, -4, -4],
+			"to": [-3, -2, 4],
+			"rotation": {"angle": -45, "axis": "z", "origin": [-3, -4, 0]},
+			"faces": {
+				"north": {"uv": [13.5, 1, 12, 0], "texture": "#0"},
+				"east": {"uv": [16, 5, 12, 4], "texture": "#0"},
+				"south": {"uv": [14, 1, 12.5, 0], "texture": "#0"},
+				"west": {"uv": [16, 5, 12, 4], "texture": "#0"},
+				"up": {"uv": [14, 4, 12.5, 0], "texture": "#0"},
+				"down": {"uv": [14, 4, 12.5, 0], "texture": "#0"}
+			}
+		},
+		{
+			"from": [-5.8, 2, -4],
+			"to": [-3, 4, 4],
+			"rotation": {"angle": 45, "axis": "z", "origin": [-3, 4, 0]},
+			"faces": {
+				"north": {"uv": [13.5, 4, 12, 3], "texture": "#0"},
+				"east": {"uv": [16, 4, 12, 3], "texture": "#0"},
+				"south": {"uv": [14, 4, 12.5, 3], "texture": "#0"},
+				"west": {"uv": [16, 4, 12, 3], "texture": "#0"},
+				"up": {"uv": [14, 4, 12.5, 0], "texture": "#0"},
+				"down": {"uv": [14, 4, 12.5, 0], "texture": "#0"}
+			}
+		},
+		{
+			"from": [-5, -2, -4.01],
+			"to": [-3, 2, 4.01],
+			"rotation": {"angle": 0, "axis": "y", "origin": [-3, -2, -4.01]},
+			"faces": {
+				"north": {"uv": [13, 3, 12, 1], "texture": "#0"},
+				"east": {"uv": [12, 0, 14, 4], "rotation": 270, "texture": "#0"},
+				"south": {"uv": [16, 3, 15, 1], "texture": "#0"},
+				"west": {"uv": [13, 0, 15, 4], "rotation": 270, "texture": "#0"},
+				"up": {"uv": [16, 4, 15, 0], "texture": "#0"},
+				"down": {"uv": [15, 4, 14, 0], "texture": "#0"}
+			}
+		}
+	],
+	"display": {
+		"fixed": {
+			"rotation": [0, -180, 0],
+			"translation": [0, 0.5, -4],
+			"scale": [0.5, 0.5, 0.5]
+		}
+	}
+}

@@ -1,0 +1,15 @@
+{
+  "multipart": [
+    { "when": { "facing": "north", "show_left": true },  "apply": { "model": "create_agroecology:block/combine_harvester/lharvester_l_support" } },
+    { "when": { "facing": "north", "show_right": true }, "apply": { "model": "create_agroecology:block/combine_harvester/lharvester_r_support" } },
+
+    { "when": { "facing": "east",  "show_left": true },  "apply": { "model": "create_agroecology:block/combine_harvester/lharvester_l_support", "y": 90 } },
+    { "when": { "facing": "east",  "show_right": true }, "apply": { "model": "create_agroecology:block/combine_harvester/lharvester_r_support", "y": 90 } },
+
+    { "when": { "facing": "south", "show_left": true },  "apply": { "model": "create_agroecology:block/combine_harvester/lharvester_l_support", "y": 180 } },
+    { "when": { "facing": "south", "show_right": true }, "apply": { "model": "create_agroecology:block/combine_harvester/lharvester_r_support", "y": 180 } },
+
+    { "when": { "facing": "west",  "show_left": true },  "apply": { "model": "create_agroecology:block/combine_harvester/lharvester_l_support", "y": 270 } },
+    { "when": { "facing": "west",  "show_right": true }, "apply": { "model": "create_agroecology:block/combine_harvester/lharvester_r_support", "y": 270 } }
+  ]
+}
