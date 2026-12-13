@@ -1,25 +1,18 @@
+# Create: Agroecology
 
-Installation information
-=======
+A focused, cozy farming and agriculture addon for **Create** on **NeoForge**—built to make large fields and contraption setups smoother and more rewarding without bloated mechanics or multi-year scope creep.
 
-This template repository can be directly cloned to get you started with a new
-mod. Simply create a new repository cloned from this one, by following the
-instructions provided by [GitHub](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template).
+## Features
+* **Combine Harvester:** Contraption header with a spinning reel, neighbor-aware side supports that hide when adjacent harvesters are chained together, directional placement helper arrow support, automatic replanting on mature crops, and surplus drops routed into contraption storage.
+* **Agro Sprinkler:** High-reach field sprinkler with a 25–30 block square reach using sampled hydration so wide plots stay watered cleanly.
+* **Seeds & Seed Bags:** Dedicated seed items (`carrot_seeds`, `beetroot_seeds`, `onion_seeds`, `potato_seeds`, and `potato_berry` for milling into extra potato seeds) plus single- and multi-crop seed bags for patch hand-sowing and contraption seeding, keeping raw produce focused on food and recipes.
+* **Liquids & Field Tools:** Liquid fertilizer and liquid enricher workflows, Create wrench and goggle integration, and optional compatibility hooks for *Farmer's Delight*.
 
-Once you have your clone, simply open the repository in the IDE of your choice. The usual recommendation for an IDE is either IntelliJ IDEA or Eclipse.
+## Status
+This mod is in **early alpha/beta development**. Core mechanics and quality-of-life features are already in place, while remaining features, edge-case tests, and polish are actively rolling out. Expect rough edges and frequent updates.
 
-If at any point you are missing libraries in your IDE, or you've run into problems you can
-run `gradlew --refresh-dependencies` to refresh the local cache. `gradlew clean` to reset everything 
-{this does not affect your code} and then start the process again.
-
-Mapping Names:
-============
-By default, the MDK is configured to use the official mapping names from Mojang for methods and fields 
-in the Minecraft codebase. These names are covered by a specific license. All modders should be aware of this
-license. For the latest license text, refer to the mapping file itself, or the reference copy here:
-https://github.com/NeoForged/NeoForm/blob/main/Mojang.md
-
-Additional Resources: 
-==========
-Community Documentation: https://docs.neoforged.net/  
-NeoForged Discord: https://discord.neoforged.net/
+## Building From Source
+1. Clone the repository and open it in your IDE (such as IntelliJ IDEA).
+2. Run a build from the project root:
+   ```bash
+   sh gradlew build
