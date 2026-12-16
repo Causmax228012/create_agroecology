@@ -9,6 +9,10 @@
     "minecraft:torchflower_seeds",
     "minecraft:pitcher_pod",
     "minecraft:carrot",
-    "minecraft:potato"
+    "minecraft:potato",
+    { "id": "farmersdelight:cabbage_seeds", "required": false },
+    { "id": "farmersdelight:tomato_seeds", "required": false },
+    { "id": "farmersdelight:onion", "required": false },
+    { "id": "farmersdelight:rice", "required": false }
   ]
 }

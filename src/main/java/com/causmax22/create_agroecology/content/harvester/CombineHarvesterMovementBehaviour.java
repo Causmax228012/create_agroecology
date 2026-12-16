@@ -3,6 +3,7 @@ package com.causmax22.create_agroecology.content.harvester;
 import java.util.List;
 import java.util.Map;
 
+import com.causmax22.create_agroecology.compat.FarmersDelightIntegration;
 import org.apache.commons.lang3.mutable.MutableFloat;
 
 import com.causmax22.create_agroecology.content.sprinkler.AgroPartialModels;
@@ -87,13 +88,18 @@ public class CombineHarvesterMovementBehaviour implements MovementBehaviour {
 
     @Override
     public void tick(MovementContext context) {
-        if (!context.world.isClientSide || context.disabled) return;
+        if (!context.world.isClientSide) return;
 
         ReelState reel = getReelState(context);
         reel.prevAngle = reel.angle;
+        if (context.disabled) return;
 
-        double speed = context.motion.length();
-        float deltaDeg = speed > 1.0e-4 ? (float) Mth.clamp(speed * 75.0, 1.0, 10.0) : 0f;
+        float rawSpeed = (float) context.motion.length();
+        reel.smoothedSpeed = Mth.lerp(0.25f, reel.smoothedSpeed, rawSpeed);
+
+        float deltaDeg = reel.smoothedSpeed > 1.0e-3f
+                ? Math.min(reel.smoothedSpeed * 75.0f, 10.0f)
+                : 0f;
         reel.angle = (reel.angle + deltaDeg) % 360f;
     }
 
@@ -115,6 +121,19 @@ public class CombineHarvesterMovementBehaviour implements MovementBehaviour {
 
     private boolean tryHarvestAt(MovementContext context, ServerLevel level, BlockPos targetPos, BlockState state) {
         if (state.isAir() || state.is(CREATE_NOT_HARVESTABLE)) return false;
+        // Farmer's Delight special crops (tomato vines, rice panicles, mushroom colonies)
+        FarmersDelightIntegration.HarvestResult fdResult =
+                FarmersDelightIntegration.tryHarvest(level, targetPos, state);
+        if (fdResult != null) {
+            for (ItemStack drop : fdResult.drops()) {
+                insertOrDrop(context, level, targetPos, drop);
+            }
+            incrementStat(context, "TotalHarvested");
+            if (fdResult.replantedInPlace()) {
+                incrementStat(context, "TotalReplanted");
+            }
+            return true;
+        }
 
         Block block = state.getBlock();
 
@@ -255,8 +274,16 @@ public class CombineHarvesterMovementBehaviour implements MovementBehaviour {
                                     ContraptionMatrices matrices, MultiBufferSource buffer) {
         Direction facing = context.state.getValue(CombineHarvesterBlock.FACING);
         ReelState reel = getReelState(context);
-        float spinDeg = Mth.rotLerp(
-                AnimationTickHolder.getPartialTicks(context.world), reel.prevAngle, reel.angle);
+
+        float spinDeg;
+        if (context.disabled) {
+            reel.prevAngle = reel.angle;
+            spinDeg = reel.angle;
+        } else {
+            spinDeg = Mth.rotLerp(
+                    AnimationTickHolder.getPartialTicks(context.world), reel.prevAngle, reel.angle);
+        }
+
         int light = LevelRenderer.getLightColor(
                 context.world,
                 BlockPos.containing(context.position.x, context.position.y + 0.5, context.position.z));
@@ -274,6 +301,7 @@ public class CombineHarvesterMovementBehaviour implements MovementBehaviour {
     private static class ReelState {
         float prevAngle = 0f;
         float angle = 0f;
+        float smoothedSpeed = 0f;
     }
 
     private static ReelState getReelState(MovementContext context) {

@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "create_agroecology:combine_harvester",
+    "create_agroecology:mechanical_sower"
+  ]
+}

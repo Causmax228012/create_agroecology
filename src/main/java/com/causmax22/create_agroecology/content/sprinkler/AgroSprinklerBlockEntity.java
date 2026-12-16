@@ -2,6 +2,7 @@ package com.causmax22.create_agroecology.content.sprinkler;
 
 import java.util.List;
 
+import com.causmax22.create_agroecology.compat.FarmersDelightIntegration;
 import com.causmax22.create_agroecology.content.AgroFluids;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
@@ -134,6 +135,12 @@ public class AgroSprinklerBlockEntity extends SmartBlockEntity implements IHaveG
 
             if (s.getBlock() instanceof FarmBlock) {
                 if (s.getValue(FarmBlock.MOISTURE) < 7) {
+                    level.setBlock(p, s.setValue(FarmBlock.MOISTURE, 7), Block.UPDATE_CLIENTS);
+                }
+                return;
+            }
+            if (s.getBlock() instanceof FarmBlock || FarmersDelightIntegration.isHydratableFarmland(s)) {
+                if (s.hasProperty(FarmBlock.MOISTURE) && s.getValue(FarmBlock.MOISTURE) < 7) {
                     level.setBlock(p, s.setValue(FarmBlock.MOISTURE, 7), Block.UPDATE_CLIENTS);
                 }
                 return;

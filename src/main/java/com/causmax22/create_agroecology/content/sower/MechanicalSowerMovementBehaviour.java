@@ -5,6 +5,7 @@ import java.util.List;
 
 import javax.annotation.Nullable;
 
+import com.causmax22.create_agroecology.compat.FarmersDelightIntegration;
 import com.causmax22.create_agroecology.content.sowingpacket.SowingPacketItem;
 import com.causmax22.create_agroecology.content.sowingpacket.SowingPacketItem;
 import com.simibubi.create.api.behaviour.movement.MovementBehaviour;
@@ -60,13 +61,17 @@ public class MechanicalSowerMovementBehaviour implements MovementBehaviour {
         IItemHandlerModifiable storage = context.contraption.getStorage().getAllItems();
         if (storage == null) return;
 
+        SowerFilter filter = SowerFilter.read(context, level);
+        boolean canSowRice = FarmersDelightIntegration.isLoaded()
+                && hasMatchingRice(level, storage, filter);
+
         // 1. Find valid planting positions in the 1x3 strip perpendicular to movement/facing
-        List<BlockPos> validSpots = findValidStripSpots(context, level, pos);
+        List<BlockPos> validSpots = findValidStripSpots(context, level, pos, canSowRice);
         if (validSpots.isEmpty()) {
             return; // Option C: Do nothing if 0 slots are valid
         }
 
-        SowerFilter filter = SowerFilter.read(context, level);
+        // ... keep Pass A (SowerPackets) and Pass B (loose items) below unchanged!
 
         // 2. Option C: Plant valid slots and consume up to 3 seeds/charges per pass (overshooting if < 3 valid)
         int budget = PASS_COST;
@@ -115,14 +120,15 @@ public class MechanicalSowerMovementBehaviour implements MovementBehaviour {
         }
     }
 
-    private List<BlockPos> findValidStripSpots(MovementContext context, ServerLevel level, BlockPos pos) {
+    private List<BlockPos> findValidStripSpots(MovementContext context, ServerLevel level,
+                                               BlockPos pos, boolean canSowRice) {
         Direction forward = resolveForwardDirection(context);
         Direction side = forward.getClockWise();
 
         List<BlockPos> valid = new ArrayList<>(3);
         for (int offset = -1; offset <= 1; offset++) {
             BlockPos col = pos.relative(side, offset);
-            BlockPos plantPos = findPlantPosInColumn(level, col);
+            BlockPos plantPos = findPlantPosInColumn(level, col, canSowRice);
             if (plantPos != null) {
                 valid.add(plantPos);
             }
@@ -137,8 +143,31 @@ public class MechanicalSowerMovementBehaviour implements MovementBehaviour {
         return context.state.getValue(MechanicalSowerBlock.FACING);
     }
 
+    private static boolean hasMatchingRice(ServerLevel level, IItemHandlerModifiable storage, SowerFilter filter) {
+        for (int slot = 0; slot < storage.getSlots(); slot++) {
+            ItemStack inSlot = storage.getStackInSlot(slot);
+            if (inSlot.isEmpty()) continue;
+
+            if (inSlot.getItem() instanceof SowingPacketItem) {
+                ItemContainerContents contents = inSlot.getOrDefault(
+                        DataComponents.CONTAINER, ItemContainerContents.EMPTY);
+                boolean packetMatched = filter.matchesPacketItem(level, inSlot);
+                for (ItemStack seed : contents.nonEmptyItems()) {
+                    if (FarmersDelightIntegration.isRiceItem(seed)
+                            && filter.matchesPacketSeed(level, packetMatched, seed)) {
+                        return true;
+                    }
+                }
+            } else if (FarmersDelightIntegration.isRiceItem(inSlot) && filter.matchesLoose(level, inSlot)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     @Nullable
-    private static BlockPos findPlantPosInColumn(ServerLevel level, BlockPos col) {
+    private static BlockPos findPlantPosInColumn(ServerLevel level, BlockPos col, boolean canSowRice) {
+        // 1. Standard farmland (vanilla FarmBlock or FD rich_soil_farmland)
         if (isValidFarmlandSlot(level, col.below(), col)) {
             return col;
         }
@@ -148,11 +177,25 @@ public class MechanicalSowerMovementBehaviour implements MovementBehaviour {
         if (isValidFarmlandSlot(level, col, col.above())) {
             return col.above();
         }
+
+        // 2. Farmer's Delight rice paddies (1-deep source water) — only if matching rice is present
+        if (canSowRice) {
+            if (FarmersDelightIntegration.isValidRicePaddySlot(level, col.below(), col)) {
+                return col;
+            }
+            if (FarmersDelightIntegration.isValidRicePaddySlot(level, col.below(2), col.below())) {
+                return col.below();
+            }
+        }
+
         return null;
     }
 
     private static boolean isValidFarmlandSlot(ServerLevel level, BlockPos soilPos, BlockPos plantPos) {
-        if (!(level.getBlockState(soilPos).getBlock() instanceof FarmBlock)) return false;
+        BlockState soil = level.getBlockState(soilPos);
+        if (!(soil.getBlock() instanceof FarmBlock) && !FarmersDelightIntegration.isPlantingSoil(soil)) {
+            return false;
+        }
         BlockState above = level.getBlockState(plantPos);
         if (above.getBlock() instanceof CropBlock || above.is(BlockTags.CROPS)) return false;
         return above.canBeReplaced();
@@ -366,13 +409,14 @@ public class MechanicalSowerMovementBehaviour implements MovementBehaviour {
     }
     @Override
     public void tick(MovementContext context) {
-        if (!context.world.isClientSide || context.disabled) return;
+        if (!context.world.isClientSide) return;
 
         DiscState disc = getDiscState(context);
         disc.prevAngle = disc.angle;
+        if (context.disabled) return;
 
         double speed = context.motion.length();
-        float deltaDeg = speed > 1.0e-4 ? (float) Mth.clamp(speed * 90.0, 2.0, 14.0) : 0f;
+        float deltaDeg = speed > 1.0e-3 ? (float) Math.min(speed * 90.0, 14.0) : 0f;
         disc.angle = (disc.angle + deltaDeg) % 360f;
     }
 
@@ -380,8 +424,15 @@ public class MechanicalSowerMovementBehaviour implements MovementBehaviour {
     public void renderInContraption(MovementContext context, VirtualRenderWorld renderWorld,
                                     ContraptionMatrices matrices, MultiBufferSource buffer) {
         DiscState disc = getDiscState(context);
-        float spinDeg = Mth.rotLerp(
-                AnimationTickHolder.getPartialTicks(context.world), disc.prevAngle, disc.angle);
+        float spinDeg;
+        if (context.disabled) {
+            disc.prevAngle = disc.angle;
+            spinDeg = disc.angle;
+        } else {
+            spinDeg = Mth.rotLerp(
+                    AnimationTickHolder.getPartialTicks(context.world), disc.prevAngle, disc.angle);
+        }
+
         int light = LevelRenderer.getLightColor(
                 context.world,
                 BlockPos.containing(context.position.x, context.position.y + 0.5, context.position.z));
