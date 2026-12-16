@@ -1,0 +1,7 @@
+{
+  "multipart": [
+    {
+      "apply": { "model": "create_agroecology:block/sower/casing" }
+    }
+  ]
+}

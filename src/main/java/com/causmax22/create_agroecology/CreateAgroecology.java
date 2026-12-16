@@ -4,6 +4,7 @@ import com.causmax22.create_agroecology.content.AgroFluids;
 import com.causmax22.create_agroecology.content.AgroFluidsClient;
 import com.causmax22.create_agroecology.content.AgroItems;
 import com.causmax22.create_agroecology.content.harvester.CombineHarvesterSetup;
+import com.causmax22.create_agroecology.content.sower.MechanicalSowerSetup;
 import org.slf4j.Logger;
 
 import com.causmax22.create_agroecology.content.sprinkler.AgroPartialModels;
@@ -30,6 +31,7 @@ public class CreateAgroecology {
         CombineHarvesterSetup.register();
         AgroItems.register(modEventBus);
         AgroFluids.register(modEventBus);
+        MechanicalSowerSetup.register();
         modEventBus.addListener(AgroFluids::registerCapabilities);
         modEventBus.addListener(AgroSprinklerSetup::registerCapabilities);
         modEventBus.addListener(AgroFluidsClient::registerClientExtensions);

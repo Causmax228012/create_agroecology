@@ -4,8 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.causmax22.create_agroecology.content.harvester.CombineHarvesterSetup;
-import com.causmax22.create_agroecology.content.seedpack.SeedPackItem;
-import com.causmax22.create_agroecology.content.seedpack.SeedPackRecipe;
+import com.causmax22.create_agroecology.content.sower.MechanicalSowerSetup;
+import com.causmax22.create_agroecology.content.sowingpacket.SowingPacketItem;
+import com.causmax22.create_agroecology.content.sowingpacket.SowingPacketRecipe;
 import com.causmax22.create_agroecology.content.sprinkler.AgroSprinklerSetup;
 import com.tterrag.registrate.util.entry.ItemEntry;
 
@@ -25,8 +26,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public class AgroItems {
 
     // ---- Items ----
-    public static final ItemEntry<SeedPackItem> SEED_PACK =
-            AgroSprinklerSetup.REGISTRATE.item("seed_pack", SeedPackItem::new)
+    public static final ItemEntry<SowingPacketItem> SOWING_PACKET =
+            AgroSprinklerSetup.REGISTRATE.item("sowing_packet", SowingPacketItem::new)
                     .properties(p -> p.stacksTo(32))
                     .model((ctx, prov) -> {})   // item model JSON is hand-written
                     .register();
@@ -35,8 +36,8 @@ public class AgroItems {
     public static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS =
             DeferredRegister.create(Registries.RECIPE_SERIALIZER, AgroSprinklerSetup.MOD_ID);
 
-    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<SeedPackRecipe>> SEED_PACK_RECIPE =
-            RECIPE_SERIALIZERS.register("seed_pack", () -> new SimpleCraftingRecipeSerializer<>(SeedPackRecipe::new));
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<SowingPacketRecipe>> SOWING_PACKET_RECIPE =
+            RECIPE_SERIALIZERS.register("sowing_packet", () -> new SimpleCraftingRecipeSerializer<>(SowingPacketRecipe::new));
 
     // ---- Creative tab ----
     public static final DeferredRegister<CreativeModeTab> CREATIVE_TABS =
@@ -50,11 +51,11 @@ public class AgroItems {
 
                         // A seed pack filled with 6 wheat seeds
                         List<ItemStack> seeds = new ArrayList<>();
-                        for (int i = 0; i < SeedPackItem.MAX_SEEDS; i++) {
+                        for (int i = 0; i < SowingPacketItem.MAX_SEEDS; i++) {
                             seeds.add(new ItemStack(Items.WHEAT_SEEDS));
                         }
-                        ItemStack wheatPack = new ItemStack(SEED_PACK.get());
-                        wheatPack.set(net.minecraft.core.component.DataComponents.CONTAINER, SeedPackItem.pack(seeds));
+                        ItemStack wheatPack = new ItemStack(SOWING_PACKET.get());
+                        wheatPack.set(net.minecraft.core.component.DataComponents.CONTAINER, SowingPacketItem.pack(seeds));
                         output.accept(wheatPack);
                     })
                     .build());
@@ -71,6 +72,7 @@ public class AgroItems {
 
         acceptParentOnly(event, new ItemStack(AgroSprinklerSetup.AGRO_SPRINKLER.get()));
         acceptParentOnly(event, new ItemStack(CombineHarvesterSetup.COMBINE_HARVESTER.get()));
+        acceptParentOnly(event, new ItemStack(MechanicalSowerSetup.MECHANICAL_SOWER));
     }
 
     private static void acceptParentOnly(BuildCreativeModeTabContentsEvent event, ItemStack stack) {

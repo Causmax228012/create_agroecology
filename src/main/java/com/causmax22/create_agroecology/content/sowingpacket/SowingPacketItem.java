@@ -1,4 +1,4 @@
-package com.causmax22.create_agroecology.content.seedpack;
+package com.causmax22.create_agroecology.content.sowingpacket;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -36,13 +36,13 @@ import net.minecraft.world.InteractionResultHolder;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 import com.causmax22.create_agroecology.CreateAgroecology;
 
-public class SeedPackItem extends Item {
+public class SowingPacketItem extends Item {
 
     public static final int MAX_SEEDS = 6;
     private static final int AREA_WIDTH = 3;   // sideways
     private static final int AREA_DEPTH = 2;   // away from the player
 
-    public SeedPackItem(Properties properties) {
+    public SowingPacketItem(Properties properties) {
         super(properties);
     }
 

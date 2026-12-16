@@ -12,6 +12,9 @@ public class AgroPartialModels {
     public static final PartialModel COMBINE_HARVESTER_BLADE = PartialModel.of(
             ResourceLocation.fromNamespaceAndPath("create_agroecology", "block/combine_harvester/lharvester_blade"));
 
+    public static final PartialModel SOWER_BLADE = PartialModel.of(
+            ResourceLocation.fromNamespaceAndPath("create_agroecology", "block/sower/blade"));
+
     /** Calling this forces the class to load so the partial gets registered. */
     public static void init() {}
 }

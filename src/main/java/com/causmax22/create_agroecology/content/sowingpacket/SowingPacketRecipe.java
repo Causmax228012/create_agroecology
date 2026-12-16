@@ -1,4 +1,4 @@
-package com.causmax22.create_agroecology.content.seedpack;
+package com.causmax22.create_agroecology.content.sowingpacket;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -9,7 +9,6 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CustomRecipe;
@@ -17,9 +16,9 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
 
 /** 1 paper + 6 seeds, anywhere in the grid. Each slot contributes one seed. */
-public class SeedPackRecipe extends CustomRecipe {
+public class SowingPacketRecipe extends CustomRecipe {
 
-    public SeedPackRecipe(CraftingBookCategory category) {
+    public SowingPacketRecipe(CraftingBookCategory category) {
         super(category);
     }
 
@@ -31,10 +30,10 @@ public class SeedPackRecipe extends CustomRecipe {
             ItemStack stack = input.getItem(i);
             if (stack.isEmpty()) continue;
             if (stack.is(Items.PAPER)) paper++;
-            else if (SeedPackItem.isValidSeed(stack)) seeds++;
+            else if (SowingPacketItem.isValidSeed(stack)) seeds++;
             else return false;
         }
-        return paper == 1 && seeds >= 1 && seeds <= SeedPackItem.MAX_SEEDS;
+        return paper == 1 && seeds >= 1 && seeds <= SowingPacketItem.MAX_SEEDS;
     }
 
     @Override
@@ -42,10 +41,10 @@ public class SeedPackRecipe extends CustomRecipe {
         List<ItemStack> seeds = new ArrayList<>();
         for (int i = 0; i < input.size(); i++) {
             ItemStack stack = input.getItem(i);
-            if (SeedPackItem.isValidSeed(stack)) seeds.add(stack.copyWithCount(1));
+            if (SowingPacketItem.isValidSeed(stack)) seeds.add(stack.copyWithCount(1));
         }
-        ItemStack pack = new ItemStack(AgroItems.SEED_PACK.get());
-        pack.set(DataComponents.CONTAINER, SeedPackItem.pack(seeds));
+        ItemStack pack = new ItemStack(AgroItems.SOWING_PACKET.get());
+        pack.set(DataComponents.CONTAINER, SowingPacketItem.pack(seeds));
         return pack;
     }
 
@@ -56,6 +55,6 @@ public class SeedPackRecipe extends CustomRecipe {
 
     @Override
     public RecipeSerializer<?> getSerializer() {
-        return AgroItems.SEED_PACK_RECIPE.get();
+        return AgroItems.SOWING_PACKET_RECIPE.get();
     }
 }
