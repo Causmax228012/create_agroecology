@@ -1,5 +1,6 @@
 package com.causmax22.create_agroecology.content.sprinkler;
 
+import com.causmax22.create_agroecology.content.AgroFluids;
 import com.causmax22.create_agroecology.content.sprinkler.AgroSprinklerBlockEntity.SprinklerMode;
 import com.simibubi.create.AllParticleTypes;
 import com.simibubi.create.content.fluids.particle.FluidParticleData;
@@ -83,6 +84,13 @@ public class AgroSprinklerFX {
         float baseSpeed = mode == SprinklerMode.SNOW ? SPEED * 0.75f : SPEED;
 
         for (int i = 0; i < DROPLETS_PER_KNOCK; i++) {
+            if (mode == SprinklerMode.FERTILIZER && rand.nextFloat() < 0.35f) {
+                level.addParticle(ParticleTypes.HAPPY_VILLAGER,
+                        mx + (rand.nextDouble() - 0.5) * 0.4,
+                        my + 0.1,
+                        mz + (rand.nextDouble() - 0.5) * 0.4,
+                        0.0, 0.05, 0.0);
+            }
             float yaw = headYaw + (rand.nextFloat() - 0.5f) * SPREAD;
             float pitch = BARREL_PITCH_DEG * Mth.DEG_TO_RAD + (rand.nextFloat() - 0.5f) * 0.14f;
             float speed = baseSpeed * (0.85f + rand.nextFloat() * 0.3f);
@@ -104,6 +112,11 @@ public class AgroSprinklerFX {
     private static ParticleOptions particleFor(SprinklerMode mode) {
         if (mode == SprinklerMode.SNOW) {
             return ParticleTypes.SNOWFLAKE;
+        }
+        if (mode == SprinklerMode.FERTILIZER) {
+            return new FluidParticleData(
+                    AllParticleTypes.FLUID_PARTICLE.get(),
+                    new FluidStack(AgroFluids.LIQUID_FERTILIZER.get(), 1));
         }
         return new FluidParticleData(AllParticleTypes.FLUID_PARTICLE.get(), new FluidStack(Fluids.WATER, 1));
     }

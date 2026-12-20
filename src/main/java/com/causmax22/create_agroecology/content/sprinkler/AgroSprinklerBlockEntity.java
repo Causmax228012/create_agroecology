@@ -24,16 +24,31 @@ import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.common.FarmlandWaterManager;
+import net.neoforged.neoforge.common.ticket.AABBTicket;
+// Add these imports to AgroSprinklerBlockEntity.java:
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.BonemealableBlock;
+import net.minecraft.world.level.block.DoublePlantBlock;
+import net.minecraft.world.level.block.GrassBlock;
+import net.minecraft.world.level.block.MossBlock;
+import net.minecraft.world.level.block.NetherrackBlock;
+import net.minecraft.world.level.block.SeagrassBlock;
+import net.minecraft.world.level.block.TallGrassBlock;
 
 public class AgroSprinklerBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation {
 
     public enum SprinklerMode {
-        OFF, WATER, SNOW;
+        OFF, WATER, SNOW, FERTILIZER;
 
         public boolean isActive() {
             return this != OFF;
         }
     }
+
+    static final float FERTILIZE_CHANCE = 0.03f; // ~1 growth boost per crop every ~25s
 
     // --- Tuning knobs ---
     public static final int RADIUS = 15;          // 15 -> 31x31 plot
@@ -54,6 +69,9 @@ public class AgroSprinklerBlockEntity extends SmartBlockEntity implements IHaveG
     private int upkeepTimer = 0;
     private int scanIndex = 0;
 
+    private AABBTicket waterTicket;
+    private boolean ticketActive = false;
+
     public AgroSprinklerBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
     }
@@ -62,7 +80,9 @@ public class AgroSprinklerBlockEntity extends SmartBlockEntity implements IHaveG
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
         tank = SmartFluidTankBehaviour.single(this, TANK_CAPACITY);
         tank.getPrimaryHandler().setValidator(fs ->
-                fs.getFluid().is(FluidTags.WATER) || fs.getFluid().isSame(AgroFluids.POWDER_SNOW.get()));
+                fs.getFluid().is(FluidTags.WATER)
+                        || fs.getFluid().isSame(AgroFluids.POWDER_SNOW.get())
+                        || fs.getFluid().isSame(AgroFluids.LIQUID_FERTILIZER.get()));
         behaviours.add(tank);
     }
 
@@ -75,10 +95,45 @@ public class AgroSprinklerBlockEntity extends SmartBlockEntity implements IHaveG
     }
 
     private void setMode(SprinklerMode value) {
+        updateWaterTicket(value == SprinklerMode.WATER || value == SprinklerMode.FERTILIZER);
         if (mode == value) return;
         mode = value;
         setChanged();
         sendData();
+    }
+
+    private void updateWaterTicket(boolean shouldHydrate) {
+        if (level == null || level.isClientSide) return;
+
+        if (shouldHydrate) {
+            if (waterTicket == null) {
+                AABB area = new AABB(
+                        worldPosition.getX() - RADIUS,
+                        worldPosition.getY() - DEPTH,
+                        worldPosition.getZ() - RADIUS,
+                        worldPosition.getX() + RADIUS + 1,
+                        worldPosition.getY() + 1,
+                        worldPosition.getZ() + RADIUS + 1
+                );
+                waterTicket = FarmlandWaterManager.addAABBTicket(level, area);
+                ticketActive = true;
+            } else if (!ticketActive) {
+                waterTicket.validate();
+                ticketActive = true;
+            }
+        } else if (waterTicket != null && ticketActive) {
+            waterTicket.invalidate();
+            ticketActive = false;
+        }
+    }
+
+    @Override
+    public void invalidate() {
+        super.invalidate();
+        if (waterTicket != null && ticketActive) {
+            waterTicket.invalidate();
+            ticketActive = false;
+        }
     }
 
     @Override
@@ -90,7 +145,7 @@ public class AgroSprinklerBlockEntity extends SmartBlockEntity implements IHaveG
             return;
         }
 
-        // Once per interval: is water or powder snow still arriving?
+        // Once per interval: check if water, powder snow, or liquid fertilizer is arriving
         if (--upkeepTimer <= 0) {
             upkeepTimer = UPKEEP_INTERVAL;
             var handler = tank.getPrimaryHandler();
@@ -101,16 +156,26 @@ public class AgroSprinklerBlockEntity extends SmartBlockEntity implements IHaveG
 
             SprinklerMode nextMode = SprinklerMode.OFF;
             if (hasFluid) {
-                nextMode = inTank.getFluid().isSame(AgroFluids.POWDER_SNOW.get())
-                        ? SprinklerMode.SNOW
-                        : SprinklerMode.WATER;
+                if (inTank.getFluid().isSame(AgroFluids.POWDER_SNOW.get())) {
+                    nextMode = SprinklerMode.SNOW;
+                } else if (inTank.getFluid().isSame(AgroFluids.LIQUID_FERTILIZER.get())) {
+                    nextMode = SprinklerMode.FERTILIZER;
+                } else {
+                    nextMode = SprinklerMode.WATER;
+                }
                 if (UPKEEP_COST > 0) handler.drain(UPKEEP_COST, FluidAction.EXECUTE);
             }
             setMode(nextMode);
         }
 
+        // Ensure FarmlandWaterManager ticket is restored after chunk/world reload
+        if ((mode == SprinklerMode.WATER || mode == SprinklerMode.FERTILIZER) && !ticketActive) {
+            updateWaterTicket(true);
+        }
+
         if (!mode.isActive()) return;
 
+        // Sweep the square in order so every column is visited at a guaranteed interval
         for (int i = 0; i < COLUMNS_PER_TICK; i++) {
             int dx = scanIndex % SIDE - RADIUS;
             int dz = scanIndex / SIDE - RADIUS;
@@ -122,6 +187,8 @@ public class AgroSprinklerBlockEntity extends SmartBlockEntity implements IHaveG
                 hydrateColumn(x, z);
             } else if (mode == SprinklerMode.SNOW) {
                 snowColumn(x, z);
+            } else if (mode == SprinklerMode.FERTILIZER) {
+                fertilizeColumn(x, z);
             }
         }
     }
@@ -147,6 +214,48 @@ public class AgroSprinklerBlockEntity extends SmartBlockEntity implements IHaveG
             }
             if (s.isSolidRender(level, p)) return;
         }
+    }
+    private void fertilizeColumn(int x, int z) {
+        if (!level.hasChunkAt(new BlockPos(x, worldPosition.getY(), z))) return;
+
+        for (int dy = 0; dy <= DEPTH; dy++) {
+            BlockPos p = new BlockPos(x, worldPosition.getY() - dy, z);
+            BlockState s = level.getBlockState(p);
+
+            // Hydrate farmland at the bottom of the column and stop
+            if (s.getBlock() instanceof FarmBlock || FarmersDelightIntegration.isHydratableFarmland(s)) {
+                if (s.hasProperty(FarmBlock.MOISTURE) && s.getValue(FarmBlock.MOISTURE) < 7) {
+                    level.setBlock(p, s.setValue(FarmBlock.MOISTURE, 7), Block.UPDATE_ALL);
+                }
+                return;
+            }
+
+            // Fertilize valid crops/saplings without returning (so the farmland below still gets hydrated)
+            if (isFertilizableCrop(s) && s.getBlock() instanceof BonemealableBlock bonemealable) {
+                if (bonemealable.isValidBonemealTarget(level, p, s)
+                        && level.random.nextFloat() < FERTILIZE_CHANCE
+                        && level instanceof ServerLevel serverLevel
+                        && bonemealable.isBonemealSuccess(level, level.random, p, s)) {
+                    bonemealable.performBonemeal(serverLevel, level.random, p, s);
+                    serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER,
+                            p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5,
+                            4, 0.25, 0.2, 0.25, 0.0);
+                }
+                continue;
+            }
+
+            if (dy > 0 && s.isSolidRender(level, p)) return;
+        }
+    }
+
+    private static boolean isFertilizableCrop(BlockState s) {
+        if (!(s.getBlock() instanceof BonemealableBlock)) return false;
+        return !(s.getBlock() instanceof GrassBlock
+                || s.getBlock() instanceof TallGrassBlock
+                || s.getBlock() instanceof DoublePlantBlock
+                || s.getBlock() instanceof MossBlock
+                || s.getBlock() instanceof NetherrackBlock
+                || s.getBlock() instanceof SeagrassBlock);
     }
 
     private void snowColumn(int x, int z) {
@@ -204,10 +313,17 @@ public class AgroSprinklerBlockEntity extends SmartBlockEntity implements IHaveG
                 fluidName = inTank.getHoverName();
             } else if (mode == SprinklerMode.SNOW) {
                 fluidName = AgroFluids.POWDER_SNOW_TYPE.get().getDescription();
+            } else if (mode == SprinklerMode.FERTILIZER) {
+                fluidName = AgroFluids.LIQUID_FERTILIZER_TYPE.get().getDescription();
             } else {
                 fluidName = Fluids.WATER.getFluidType().getDescription();
             }
-            fluidColor = mode == SprinklerMode.SNOW ? ChatFormatting.WHITE : ChatFormatting.AQUA;
+
+            fluidColor = switch (mode) {
+                case SNOW -> ChatFormatting.WHITE;
+                case FERTILIZER -> ChatFormatting.GREEN;
+                default -> ChatFormatting.AQUA;
+            };
         }
 
         tooltip.add(Component.literal("    ")
@@ -236,4 +352,5 @@ public class AgroSprinklerBlockEntity extends SmartBlockEntity implements IHaveG
             mode = SprinklerMode.OFF;
         }
     }
+
 }

@@ -3,5 +3,7 @@
   "block.create_agroecology.agro_sprinkler": "Agro Sprinkler",
   "block.create_agroecology.combine_harvester": "Combine Harvester",
   "block.create_agroecology.mechanical_sower": "Mechanical Sower",
-  "item.create_agroecology.sowing_packet": "Sowing Packet"
+  "item.create_agroecology.sowing_packet": "Sowing Packet",
+  "fluid.create_agroecology.liquid_fertilizer": "Liquid Fertilizer",
+  "item.create_agroecology.liquid_fertilizer_bucket": "Liquid Fertilizer Bucket"
 }

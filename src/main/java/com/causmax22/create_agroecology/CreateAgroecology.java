@@ -35,6 +35,7 @@ public class CreateAgroecology {
         modEventBus.addListener(AgroFluids::registerCapabilities);
         modEventBus.addListener(AgroSprinklerSetup::registerCapabilities);
         modEventBus.addListener(AgroFluidsClient::registerClientExtensions);
+        modEventBus.addListener(AgroFluidsClient::registerItemColors);
 
 
         if (FMLEnvironment.dist == Dist.CLIENT) {

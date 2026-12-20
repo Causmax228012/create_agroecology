@@ -57,6 +57,8 @@ public class AgroItems {
                         ItemStack wheatPack = new ItemStack(SOWING_PACKET.get());
                         wheatPack.set(net.minecraft.core.component.DataComponents.CONTAINER, SowingPacketItem.pack(seeds));
                         output.accept(wheatPack);
+
+                        output.accept(AgroFluids.LIQUID_FERTILIZER_BUCKET.get());
                     })
                     .build());
 
